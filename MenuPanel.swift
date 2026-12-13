@@ -14,6 +14,24 @@ struct PanelBackground: View {
     }
 }
 
+private final class PanelGlass: NSVisualEffectView {
+    static let radius: CGFloat = 13
+
+    override func layout() {
+        super.layout()
+        guard !bounds.isEmpty, maskImage?.size != bounds.size else { return }
+
+        // A layer corner radius alone doesn't mask the behind-window blur or its shadow.
+        let radius = Self.radius
+        maskImage = NSImage(size: bounds.size, flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        window?.invalidateShadow()
+    }
+}
+
 final class MenuPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     var escape: (() -> Void)?
@@ -33,17 +51,13 @@ final class MenuPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { escape?() }
 
     func install<Content: View>(_ root: Content) {
-        let view = NSHostingView(rootView: root.background(PanelBackground()))
+        let view = NSHostingView(rootView: root.background(PanelBackground())
+            .clipShape(RoundedRectangle(cornerRadius: PanelGlass.radius, style: .circular)))
         view.sizingOptions = [.intrinsicContentSize]
-        let glass = NSVisualEffectView()
+        let glass = PanelGlass()
         glass.material = .popover
         glass.blendingMode = .behindWindow
         glass.state = .active
-        glass.wantsLayer = true
-        glass.layer?.cornerRadius = 13
-        glass.layer?.masksToBounds = true
-        glass.layer?.borderWidth = 0.7
-        glass.layer?.borderColor = NSColor.white.withAlphaComponent(0.17).cgColor
         contentView = glass
         glass.addSubview(view)
         view.frame = glass.bounds
@@ -56,7 +70,7 @@ final class MenuPanel: NSPanel {
     }
 
     static func frames(anchor: NSRect, screen: NSRect, main: NSSize, side: NSSize?) -> (NSRect, NSRect?) {
-        let top = min(anchor.minY, screen.maxY) - 1
+        let top = min(anchor.minY, screen.maxY)
         let center = (anchor.midX - main.width / 2).rounded()
         var frame = NSRect(x: min(max(screen.minX, center), screen.maxX - main.width),
                            y: top - main.height, width: main.width, height: main.height)
