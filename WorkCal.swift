@@ -149,9 +149,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
         panel.install(CalendarPanel(today: .today, options: prefs.options, maxHeight: limit,
             settings: { [weak self] in self?.showSettings() },
             holidays: { [weak self] select in self?.toggleHolidays(select) },
-            resize: { [weak self] in
-                DispatchQueue.main.async { self?.positionPanels() }
-            }, pin: { [weak self] in self?.pinned = $0 }))
+            pin: { [weak self] in self?.pinned = $0 }))
         positionPanels()
     }
 
@@ -202,15 +200,21 @@ final class WorkCal: NSObject, NSApplicationDelegate {
     private func watchOutsideClicks() {
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         outsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
-            if self?.pinned == false { self?.dismiss() }
+            self?.handleMouseDown(window: nil, at: NSEvent.mouseLocation)
         }
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
-            guard let self, !self.pinned else { return event }
-            if event.window !== self.panel && event.window !== self.side && event.window !== self.item.button?.window {
-                self.dismiss()
-            }
+            let point = event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
+            self?.handleMouseDown(window: event.window, at: point)
             return event
         }
+    }
+
+    private func handleMouseDown(window: NSWindow?, at point: NSPoint) {
+        guard !pinned, window !== panel, window !== side else { return }
+        // The system can forward a status item click without our button's window.
+        // Leave that click to toggle() on mouse-up.
+        if let anchor = item.button?.window, window === anchor || anchor.frame.contains(point) { return }
+        dismiss()
     }
 
     @objc private func toggle() {

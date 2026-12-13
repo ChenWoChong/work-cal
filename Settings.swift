@@ -122,7 +122,9 @@ struct SettingsView: View {
 
     private var preview: some View {
         CalendarPanel(today: .today, options: prefs.options)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .background(PanelBackground())
+            .background(.regularMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
             .allowsHitTesting(false).padding(.bottom, 16)
     }
 

@@ -105,30 +105,19 @@ struct AppearanceView: View {
     }
 
     private func tagStyle(_ badges: Bool) -> some View {
-        Button { prefs.options.badges = badges } label: {
+        var sample = Options()
+        sample.badges = badges
+        return Button { prefs.options.badges = badges } label: {
             VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    tag("1", "元旦", badges ? "休" : "", .red)
-                    tag("29", "廿七", badges ? "班" : "", .blue)
+                HStack(spacing: 0) {
+                    DayLabel(number: 12, subtitle: "初七", mark: .rest, options: sample, joins: .trailing)
+                    DayLabel(number: 13, subtitle: "初八", mark: .rest, options: sample, joins: .leading)
+                    DayLabel(number: 14, subtitle: "初九", mark: .work, options: sample)
                 }
                 Image(systemName: badges == prefs.options.badges ? "checkmark.square.fill" : "square")
                     .font(.system(size: 18, weight: .bold)).foregroundStyle(.blue)
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain).help(badges ? "色块和休班角标" : "仅色块")
-    }
-
-    private func tag(_ number: String, _ subtitle: String, _ badge: String, _ color: Color) -> some View {
-        VStack(spacing: 1) {
-            Text(number).font(.system(size: 16))
-            Text(subtitle).font(.system(size: 9))
-        }.foregroundStyle(color).frame(width: 36, height: 36)
-            .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(alignment: .topTrailing) {
-                if !badge.isEmpty {
-                    Text(badge).font(.system(size: 8).bold()).foregroundStyle(.white).padding(1)
-                        .background(color, in: RoundedRectangle(cornerRadius: 3))
-                }
-            }
+        }.buttonStyle(.plain).help(badges ? "连续色带和休班角标" : "仅连续色带")
     }
 
     private func transferRow(_ title: String, _ hint: String, export: Bool) -> some View {

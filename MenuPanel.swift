@@ -1,5 +1,19 @@
 import SwiftUI
 
+// Keep the blur, but limit how much the wallpaper changes text contrast.
+struct PanelBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let dark = scheme == .dark
+        let opaque = reduceTransparency || contrast == .increased
+        Color(white: dark ? 0.13 : 0.98)
+            .opacity(opaque ? 1 : (dark ? 0.82 : 0.76))
+    }
+}
+
 final class MenuPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     var escape: (() -> Void)?
@@ -19,7 +33,7 @@ final class MenuPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { escape?() }
 
     func install<Content: View>(_ root: Content) {
-        let view = NSHostingView(rootView: root)
+        let view = NSHostingView(rootView: root.background(PanelBackground()))
         view.sizingOptions = [.intrinsicContentSize]
         let glass = NSVisualEffectView()
         glass.material = .popover
@@ -63,6 +77,7 @@ struct FutureHolidays: View {
     let includeNext: Bool
     let select: (Date) -> Void
     @LocalState private var hovered: Date?
+    @Environment(\.colorScheme) private var scheme
     private let colors = [0xB496FF, 0xFFA59C, 0x6CE6AC, 0xF5A5DC, 0xFF9FAB, 0xB496FF]
 
     var holidays: [Holiday] {
@@ -87,7 +102,7 @@ struct FutureHolidays: View {
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 4) {
                                 Text("还有 \(days) 天到").fontWeight(.medium)
-                                Text(holiday.name).bold().foregroundStyle(.red)
+                                Text(holiday.name).bold().foregroundStyle(DayMark.rest.text(in: scheme))
                             }.font(.system(size: 14))
                             HStack {
                                 Text(String(format: "%04d-%02d-%02d", holiday.start.year, holiday.start.month, holiday.start.number))
@@ -98,7 +113,7 @@ struct FutureHolidays: View {
                         }
                     }
                     .padding(.horizontal, 10).frame(height: 60)
-                    .background(hovered == holiday.id ? Color.primary.opacity(0.08) : Color.clear)
+                    .background(hovered == holiday.id ? Color.primary.opacity(0.05) : Color.clear)
                     .contentShape(Rectangle())
                 }
                 .onHover { hovered = $0 ? holiday.id : nil }
