@@ -21,10 +21,12 @@
 
 `make` 会构建并嵌入 WidgetKit 扩展，先签名扩展，再签名主应用。默认使用本地临时签名。如需指定证书，可运行 `make -B SIGN_IDENTITY="证书名称"`。更新已安装版本时，退出旧应用，将整个 `build/WorkCal.app` 替换到原安装位置并重新打开。
 
+构建时若能找到 Xcode 的 `actool`，会从同一张祥云原图生成 `AppIcon.icns` 和 `Assets.car`，供系统按文件和资源名读取图标。仅安装命令行工具时生成独立的 `AppIcon.icns`。切换工具链后使用 `make -B` 重新构建。
+
 ### 验证小组件
 
 1. 用 `pluginkit -m -vv -i com.wochong.WorkCal.Widget` 确认系统选中的是刚更新的安装路径。这个命令只验证注册信息。
-2. 重新打开「编辑小组件」，搜索 WorkCal，确认「WorkCal 日历」的小、中、大三个预览均有内容。无需添加到桌面。
+2. 重新打开「编辑小组件」，搜索 WorkCal。单独检查左栏应用名称旁是否为红色祥云日历，再检查右侧「WorkCal 日历」的小、中、大三个预览是否均有内容。无需添加到桌面。
 3. 若已注册却搜不到，检查 `~/Library/Logs/DiagnosticReports/WorkCalWidget*.ips` 和下面的系统日志。若在 `_EXRunningExtension._shared` 崩溃，检查 Makefile 是否仍通过 `-Xlinker -e -Xlinker _NSExtensionMain` 指定扩展入口，改动后用 `make -B` 重新构建并更新安装。
 
 ```sh
