@@ -6,6 +6,8 @@ import ServiceManagement
 @MainActor
 final class WorkCal: NSObject, NSApplicationDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let menuHighlight = CALayer()
+    private var menuAppearance: NSKeyValueObservation?
     private let panel = MenuPanel()
     private let side = MenuPanel()
     private var pinned = false
@@ -44,6 +46,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.imageScaling = .scaleNone
+        if let button = item.button { installHighlight(on: button) }
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refresh),
             name: NSWorkspace.didWakeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refresh),
@@ -117,6 +120,24 @@ final class WorkCal: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
         reminders.refreshPermission()
+    }
+
+    private func installHighlight(on button: NSStatusBarButton) {
+        // AppKit clears the pressed state on release. Keep the panel indicator independent.
+        button.wantsLayer = true
+        menuHighlight.isHidden = true
+        menuHighlight.actions = ["hidden": NSNull(), "backgroundColor": NSNull()]
+        menuHighlight.frame = button.bounds
+        menuHighlight.cornerRadius = button.bounds.height / 2
+        menuHighlight.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        button.layer?.insertSublayer(menuHighlight, at: 0)
+        menuAppearance = button.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] button, _ in
+            MainActor.assumeIsolated {
+                button.effectiveAppearance.performAsCurrentDrawingAppearance {
+                    self?.menuHighlight.backgroundColor = NSColor.labelColor.withAlphaComponent(0.18).cgColor
+                }
+            }
+        }
     }
 
     private func refreshTitle() {
@@ -194,7 +215,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
         localMonitor = nil
         hideSide()
         panel.orderOut(nil)
-        item.button?.highlight(false)
+        menuHighlight.isHidden = true
     }
 
     private func watchOutsideClicks() {
@@ -232,7 +253,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
     private func showCalendar() {
         loadPanel()
         panel.makeKeyAndOrderFront(nil)
-        item.button?.highlight(true)
+        menuHighlight.isHidden = false
         watchOutsideClicks()
     }
 
