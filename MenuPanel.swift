@@ -34,7 +34,6 @@ private final class PanelGlass: NSVisualEffectView {
 
 final class MenuPanel: NSPanel {
     override var canBecomeKey: Bool { true }
-    var escape: (() -> Void)?
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -47,8 +46,6 @@ final class MenuPanel: NSPanel {
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         animationBehavior = .none
     }
-
-    override func cancelOperation(_ sender: Any?) { escape?() }
 
     func install<Content: View>(_ root: Content) {
         let view = NSHostingView(rootView: root.background(PanelBackground())

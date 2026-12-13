@@ -19,9 +19,9 @@
 
 | 涉及范围 | 最少验证 |
 | --- | --- |
-| 菜单栏与浮窗 | 实际点击并松开，确认高亮持续且无弹跳。开侧窗、固定、点外部、再点图标、再次展开后按 Esc，检查两窗和高亮同步收起。浅深背景检查贴边与四角。 |
-| 日期与月历 | 连续双向翻月再回今天，检查四到六行月份高度、跨年、相邻月、连续假期色带与补班分隔。核对三档尺寸、浅深模式和减少动态效果。 |
-| 设置与服务 | 修改相关选项后重启核对，恢复测试前状态。按改动覆盖无效导入、快捷键冲突、拒绝授权或更新失败。不得覆盖用户真实配置来模拟失败。 |
+| 菜单栏与浮窗 | 实际点击并松开，确认高亮持续且无弹跳。开侧窗、固定、点外部、再点图标，检查两窗和高亮同步收起。右键菜单不显示快捷键。浅深背景检查贴边与四角。 |
+| 日期与月历 | 点击箭头连续双向翻月再点「今天」，确认方向键、T、Esc、⌘, 和 ⌘Q 不触发面板操作，检查四到六行月份高度、跨年、相邻月、连续假期色带与补班分隔。核对三档尺寸、浅深模式和减少动态效果。 |
+| 设置与服务 | 修改相关选项后重启核对，恢复测试前状态。确认通用页没有快捷键录制入口。按改动覆盖无效导入、拒绝授权或更新失败。不得覆盖用户真实配置来模拟失败。 |
 | 小组件与打包 | 按 [README](README.md#验证小组件) 核对安装路径、图库左侧祥云图标、三种预览及点击回到今天。冷启动和已运行都要测，记录系统未能验证的部分。 |
 
 ## 最小回归检查
@@ -44,15 +44,24 @@ let timeline = WidgetDay.timeline(from: day)
 precondition(timeline.entries.map { $0.date } == (0..<8).map { day.adding($0) })
 
 // 2. 旧偏好回退和保存后重读
-MainActor.assumeIsolated {
+try MainActor.assumeIsolated {
     let suite = "WorkCal.test." + UUID().uuidString
     let store = UserDefaults(suiteName: suite)!
     defer { store.removePersistentDomain(forName: suite) }
     store.set("仅日期", forKey: "style")
     let prefs = Preferences(defaults: store)
     precondition(prefs.options.fields.isEmpty && prefs.options.icon)
-    prefs.options.fontOffset = 1
-    precondition(Preferences(defaults: store).options == prefs.options)
+    var legacy = try JSONSerialization.jsonObject(with: JSONEncoder().encode(prefs.options)) as! [String: Any]
+    legacy["shortcut"] = "⌘K"
+    legacy["settingsKey"] = "⌥S"
+    legacy["firstDay"] = 5
+    store.set(try JSONSerialization.data(withJSONObject: legacy), forKey: "options.v1")
+    let upgraded = Preferences(defaults: store)
+    precondition(upgraded.options.startDay == 5 && upgraded.options.fields.isEmpty)
+    upgraded.options.fontOffset = 1
+    let saved = try JSONSerialization.jsonObject(with: store.data(forKey: "options.v1")!) as! [String: Any]
+    precondition(saved["shortcut"] == nil && saved["settingsKey"] == nil)
+    precondition(Preferences(defaults: store).options == upgraded.options)
 }
 
 // 3. 外观往返、非外观隔离及非法输入回滚
@@ -62,9 +71,18 @@ let data = try source.exportedAppearance()
 var target = Options()
 target.automatic = true
 target.alerts.enabled = true
-target.shortcut = "⌘K"
+target.firstDay = 6
+target.adjacent = false
 try target.importAppearance(data)
-precondition(target.tint == .purple && target.automatic && target.alerts.enabled && target.shortcut == "⌘K")
+precondition(target.tint == .purple && target.automatic && target.alerts.enabled && target.startDay == 6 && !target.adjacent)
+var oldFile = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+precondition(oldFile["shortcut"] == nil && oldFile["settingsKey"] == nil)
+oldFile["shortcut"] = "⌘K"
+oldFile["settingsKey"] = "⌥S"
+let expected = target
+target.tint = .blue
+try target.importAppearance(JSONSerialization.data(withJSONObject: oldFile))
+precondition(target == expected)
 let saved = target
 source.fontOffset = 3
 let invalid = try source.exportedAppearance()

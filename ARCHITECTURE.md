@@ -4,8 +4,8 @@
 
 ## 依赖方向
 
-- `WorkCal.swift` 是主应用入口和装配点。主线程协调菜单栏、窗口、快捷键、偏好变更、系统事件和服务回调。`MenuPanel.swift` 管理浮窗几何及材质，`Panel.swift` 管理选日和月视图。面板关闭统一走 `dismiss()`，释放事件监听、关闭侧窗并清除高亮。
-- 视图 → `Preferences` / 服务接口 → 系统能力。`Settings.swift`、`Appearance.swift`、`MenuEditor.swift` 通过绑定或方法修改状态。`Preferences.changed` 驱动注册快捷键、重排通知、检查更新与刷新。禁止在视图新增直接读写偏好、网络、文件或通知调度逻辑。现有 `AppearanceView.transfer` 负责文件选择、读取及原子导出，编解码及校验由 `Options` 负责。
+- `WorkCal.swift` 是主应用入口和装配点。主线程协调菜单栏、窗口、偏好变更、系统事件和服务回调。`MenuPanel.swift` 管理浮窗几何及材质，`Panel.swift` 管理选日和月视图。面板关闭统一走 `dismiss()`，释放事件监听、关闭侧窗并清除高亮。
+- 视图 → `Preferences` / 服务接口 → 系统能力。`Settings.swift`、`Appearance.swift`、`MenuEditor.swift` 通过绑定或方法修改状态。`Preferences.changed` 驱动重排通知、检查更新与刷新。禁止在视图新增直接读写偏好、网络、文件或通知调度逻辑。现有 `AppearanceView.transfer` 负责文件选择、读取及原子导出，编解码及校验由 `Options` 负责。
 - 主应用、WidgetKit 扩展 → `Calendar.swift` + `Holidays.swift` → Foundation。共享层不依赖 AppKit、SwiftUI、网络或主应用状态。`Widget/` 单独编译，沙盒内只读随包数据，不访问主应用偏好。两端共用日期规则，不复制算法。
 
 ## 数据模型与存储
@@ -24,13 +24,14 @@
 | 分组 | 字段和默认值 |
 | --- | --- |
 | 菜单 | `fields: [MenuField]` 默认农历及假期倒计时，`icon = true`，`separator = " · "`，`smart = false`。`tokens: [MenuToken]?` 有值时优先于 fields。 |
-| 通用 | `shortcut = ""`、`settingsKey: String?`、`adjacent = true`。`firstDay: Int?` 取 0 周一至 6 周日，缺失时按旧 `sunday` 布尔值回退，默认 false。 |
+| 通用 | `adjacent = true`。`firstDay: Int?` 取 0 周一至 6 周日，缺失时按旧 `sunday` 布尔值回退，默认 false。 |
 | 外观 | `lunar, terms, festivals, badges, week` 均为 true。`density = .standard`，`fontOffset = 0`，`tint = .blue`。 |
 | 模块 | `blocks: [Block]` 默认按假期、月历、详情、本周调休排列，各出现一次。`hidden: Set<Block>` 默认仅本周调休，禁止隐藏月历。 |
 | 服务 | `automatic = false`。`alerts: AlertOptions` 默认 `enabled = false`，`start, end, shift` 均为 true，`hour = 20, minute = 0`。 |
 
 - **迁移**。键名、属性、枚举中文原始值、`MenuToken` 关联值编码及图标索引均属于存储格式。变更须显式兼容旧数据，提供旧样本、迁移与回读验证。先完整解码校验，再写新值。失败保留原数据，不把默认值当迁移结果覆盖。禁止借改文案修改持久化值。
-- **外观文件**。导出在全新 `Options` 上应用白名单，导入只拷贝菜单和外观两行所列字段。禁止覆盖快捷键、周首日、相邻月、模块、提醒或自动检查。字号偏移 −2…2，fields ≤ 4，分隔符 ≤ 8 字符，组合 ≤ 20 项。图标只可在首位且索引 0…5，与 icon 一致。无图标时内容不能全空白，单段文字 ≤ 16 字符且不换行。导出原子写，导入失败不改变当前值。
+- **旧快捷键兼容**。读取旧 `options.v1` 和外观 JSON 时，Codable 忽略已移除的 `shortcut`、`settingsKey`，保留其他字段。下次保存或导出自然省略这两个键，启动时无需改写用户数据。
+- **外观文件**。导出在全新 `Options` 上应用白名单，导入只拷贝菜单和外观两行所列字段。禁止覆盖周首日、相邻月、模块、提醒或自动检查。字号偏移 −2…2，fields ≤ 4，分隔符 ≤ 8 字符，组合 ≤ 20 项。图标只可在首位且索引 0…5，与 icon 一致。无图标时内容不能全空白，单段文字 ≤ 16 字符且不换行。导出原子写，导入失败不改变当前值。
 
 ## 业务不变量
 

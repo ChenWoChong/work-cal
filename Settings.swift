@@ -133,8 +133,6 @@ struct SettingsView: View {
         let initial = Options()
         switch page {
         case .general:
-            config.shortcut = ""
-            config.settingsKey = nil
             config.firstDay = 0
             config.adjacent = true
         case .appearance: config.applyAppearance(initial)
@@ -183,15 +181,6 @@ struct SettingsView: View {
                         Text("中国大陆").frame(width: 140, height: 24)
                             .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
                     }.frame(height: 40)
-                }
-                SettingsGroup("键盘快捷键") {
-                    HStack { Text("显示或隐藏日历"); Spacer(); KeyRecorder(value: $prefs.options.shortcut) }.frame(height: 40)
-                    HStack {
-                        Text("显示或隐藏设置")
-                        Spacer()
-                        KeyRecorder(value: Binding(get: { prefs.options.settingsKey ?? "" }, set: { prefs.options.settingsKey = $0 }))
-                    }.frame(height: 40)
-                    if !prefs.shortcutError.isEmpty { Text(prefs.shortcutError).foregroundStyle(.red).padding(.bottom) }
                 }
             }.toggleStyle(.switch).padding(20)
         }

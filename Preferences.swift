@@ -79,11 +79,9 @@ struct Options: Codable, Equatable {
     var icon = true
     var separator = " · "
     var smart = false
-    var shortcut = ""
     var sunday = false
     var firstDay: Int?
     var tokens: [MenuToken]?
-    var settingsKey: String?
     var startDay: Int { firstDay ?? (sunday ? 6 : 0) }
     var weekdays: [Character] {
         let names = Array("一二三四五六日")
@@ -147,7 +145,6 @@ final class Preferences: ObservableObject {
         }
     }
     @Published var login = SMAppService.mainApp.status == .enabled
-    @Published var shortcutError = ""
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

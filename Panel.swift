@@ -36,7 +36,7 @@ struct CalendarPanel: View {
             Divider()
             HStack(spacing: 16) {
                 Button(action: settings) { Image(systemName: "gearshape").font(.title3) }
-                    .help("设置 ⌘,").accessibilityLabel("设置").keyboardShortcut(",")
+                    .help("设置").accessibilityLabel("设置")
                 Button(action: showHolidays) { Label("近期假期", systemImage: "calendar.badge.clock") }
                 Spacer()
                 Button {
@@ -45,7 +45,7 @@ struct CalendarPanel: View {
                 } label: { Image(systemName: pinned ? "pin.fill" : "pin") }
                 .help(pinned ? "取消固定" : "保持面板打开")
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                    .help("退出 WorkCal").keyboardShortcut("q")
+                    .help("退出 WorkCal")
             }
             .foregroundStyle(.secondary)
             .frame(height: 41)
@@ -135,9 +135,9 @@ struct CalendarPanel: View {
         HStack(spacing: 12) {
             Text("\(String(selected.year))年 \(selected.month)月").font(.title3.bold())
             Spacer()
-            Button { move(-1) } label: { Image(systemName: "chevron.left.circle.fill") }.help("上个月").keyboardShortcut(.leftArrow, modifiers: [])
-            Button("今天") { select(today) }.font(.callout).keyboardShortcut("t", modifiers: [])
-            Button { move(1) } label: { Image(systemName: "chevron.right.circle.fill") }.help("下个月").keyboardShortcut(.rightArrow, modifiers: [])
+            Button { move(-1) } label: { Image(systemName: "chevron.left.circle.fill") }.help("上个月")
+            Button("今天") { select(today) }.font(.callout)
+            Button { move(1) } label: { Image(systemName: "chevron.right.circle.fill") }.help("下个月")
         }.font(.title3).frame(height: 42)
     }
 

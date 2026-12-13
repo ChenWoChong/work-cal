@@ -19,11 +19,6 @@ final class WorkCal: NSObject, NSApplicationDelegate {
     private let updates = HolidayUpdates()
     private var settingsWindow: NSWindow?
     private var pendingCalendar = false
-    private lazy var shortcut = Shortcut(id: 1) { [weak self] in self?.toggle() }
-    private lazy var settingsShortcut = Shortcut(id: 2) { [weak self] in
-        if self?.settingsWindow?.isVisible == true { self?.settingsWindow?.close() }
-        else { self?.showSettings() }
-    }
 
     static func main() {
         let application = NSApplication.shared
@@ -34,8 +29,6 @@ final class WorkCal: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        panel.escape = { [weak self] in self?.dismiss() }
-        side.escape = panel.escape
         NotificationCenter.default.addObserver(self, selector: #selector(positionPanels),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         if let statusWindow = item.button?.window {
@@ -54,7 +47,6 @@ final class WorkCal: NSObject, NSApplicationDelegate {
         prefs.refreshMenu = { [weak self] in self?.refreshTitle() }
         prefs.changed = { [weak self] before, after in
             guard let self else { return }
-            if before.shortcut != after.shortcut || before.settingsKey != after.settingsKey { self.registerShortcut() }
             if before.alerts != after.alerts { self.reminders.apply(after.alerts) }
             if !before.automatic && after.automatic { self.updates.check() }
             self.refreshTitle()
@@ -65,7 +57,6 @@ final class WorkCal: NSObject, NSApplicationDelegate {
             self.reminders.apply(self.prefs.options.alerts)
             self.refreshTitle()
         }
-        registerShortcut()
         reminders.apply(prefs.options.alerts)
         refresh()
         if pendingCalendar { openCalendar() }
@@ -91,13 +82,6 @@ final class WorkCal: NSObject, NSApplicationDelegate {
     @objc private func statusItemMoved() {
         if pendingCalendar { openCalendar() }
         else if panel.isVisible { positionPanels() }
-    }
-
-    private func registerShortcut() {
-        _ = settingsShortcut.register("")
-        let menuOK = shortcut.register(prefs.options.shortcut)
-        let settingsOK = settingsShortcut.register(prefs.options.settingsKey ?? "")
-        prefs.shortcutError = menuOK && settingsOK ? "" : "快捷键已占用，请录制其他组合。"
     }
 
     @objc private func showSettings() {
@@ -259,7 +243,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
 
     private func settings() -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "菜单栏显示", action: nil, keyEquivalent: "")
         for mode in MenuStyle.allCases {
@@ -271,7 +255,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
         let login = menu.addItem(withTitle: "登录时启动", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(withTitle: "退出 WorkCal", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "退出 WorkCal", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         return menu
     }
 
