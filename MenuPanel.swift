@@ -85,14 +85,14 @@ final class MenuPanel: NSPanel {
 
 struct FutureHolidays: View {
     let today: Date
-    let includeNext: Bool
     let select: (Date) -> Void
     @LocalState private var hovered: Date?
     @Environment(\.colorScheme) private var scheme
     private let colors = [0xB496FF, 0xFFA59C, 0x6CE6AC, 0xF5A5DC, 0xFF9FAB, 0xB496FF]
 
     var holidays: [Holiday] {
-        Array(Holiday.all.filter { $0.start > today && (includeNext || $0.id != today.upcoming?.id) }.prefix(6))
+        let displayed = today.upcoming?.id
+        return Array(Holiday.all.filter { $0.start > today && $0.id != displayed }.prefix(6))
     }
 
     var body: some View {

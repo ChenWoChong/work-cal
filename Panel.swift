@@ -37,7 +37,6 @@ struct CalendarPanel: View {
             HStack(spacing: 16) {
                 Button(action: settings) { Image(systemName: "gearshape").font(.title3) }
                     .help("设置").accessibilityLabel("设置")
-                Button(action: showHolidays) { Label("近期假期", systemImage: "calendar.badge.clock") }
                 Spacer()
                 Button {
                     pinned.toggle()
@@ -55,10 +54,6 @@ struct CalendarPanel: View {
         .frame(width: options.density.width)
     }
 
-    private func showHolidays() {
-        holidays(select)
-    }
-
     private func select(_ date: Date) {
         if date.first != selected.first {
             slide.distance = options.cellWidth * (date > selected ? -7 : 7)
@@ -73,7 +68,7 @@ struct CalendarPanel: View {
                 if block != blocks.first { Divider() }
                 switch block {
                 case .holiday:
-                    Button(action: showHolidays) { countdown.contentShape(Rectangle()) }
+                    Button { holidays(select) } label: { countdown.contentShape(Rectangle()) }
                 case .calendar:
                     monthHeader
                     monthGrid.padding(.bottom, 8)

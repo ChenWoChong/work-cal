@@ -180,7 +180,7 @@ final class WorkCal: NSObject, NSApplicationDelegate {
             hideSide()
             positionPanels()
         } else {
-            side.install(FutureHolidays(today: .today, includeNext: prefs.options.hidden.contains(.holiday)) { [weak self] date in
+            side.install(FutureHolidays(today: .today) { [weak self] date in
                 self?.hideSide()
                 self?.panel.makeKey()
                 select(date)

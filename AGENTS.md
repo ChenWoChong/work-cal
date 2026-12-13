@@ -19,7 +19,7 @@
 
 | 涉及范围 | 最少验证 |
 | --- | --- |
-| 菜单栏与浮窗 | 实际点击并松开，确认高亮持续且无弹跳。开侧窗、固定、点外部、再点图标，检查两窗和高亮同步收起。右键菜单不显示快捷键。浅深背景检查贴边与四角。 |
+| 菜单栏与浮窗 | 实际点击并松开，确认高亮持续且无弹跳。底栏仅保留设置、固定和退出。点击假期倒计时开合侧窗，固定、点外部、再点图标，检查两窗和高亮同步收起。右键菜单不显示快捷键。浅深背景检查贴边与四角。 |
 | 日期与月历 | 点击箭头连续双向翻月再点「今天」，确认方向键、T、Esc、⌘, 和 ⌘Q 不触发面板操作，检查四到六行月份高度、跨年、相邻月、连续假期色带与补班分隔。核对三档尺寸、浅深模式和减少动态效果。 |
 | 设置与服务 | 修改相关选项后重启核对，恢复测试前状态。确认通用页没有快捷键录制入口。按改动覆盖无效导入、拒绝授权或更新失败。不得覆盖用户真实配置来模拟失败。 |
 | 小组件与打包 | 按 [README](README.md#验证小组件) 核对安装路径、图库左侧祥云图标、三种预览及点击回到今天。冷启动和已运行都要测，记录系统未能验证的部分。 |
@@ -39,6 +39,10 @@ let next = day.upcoming!
 precondition(Lunar(day).month + Lunar(day).day == "冬月初五")
 precondition(next.name == "元旦" && day.days(to: next.start) == 19)
 precondition(next.workdays(after: day) == 14 && next.length == 3)
+MainActor.assumeIsolated {
+    let entries = FutureHolidays(today: day) { _ in }.holidays
+    precondition(entries.count == 6 && entries.first?.name == "春节" && !entries.contains { $0.id == next.id })
+}
 precondition(Lunar(.day(2027, 206)).festival == "春节" && Date.day(2027, 214).isWorkday)
 let timeline = WidgetDay.timeline(from: day)
 precondition(timeline.entries.map { $0.date } == (0..<8).map { day.adding($0) })

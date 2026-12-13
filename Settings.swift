@@ -245,7 +245,7 @@ struct SettingsView: View {
                     return true
                 }
             }
-            Text("设置、近期假期和固定按钮始终保留在底部。").font(.callout).foregroundStyle(.secondary)
+            Text("设置、固定和退出按钮始终保留在底部。").font(.callout).foregroundStyle(.secondary)
         }
     }
 }
